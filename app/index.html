@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PennyWise — Household Budget</title>
+<meta name="description" content="PennyWise: a complete, original household budget site that runs offline. Track income and expenses, set monthly limits per category, and watch your savings goal.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">$</div>
+      <div>
+        <h1>PennyWise</h1>
+        <p>Household Budget — every dollar has a job. Runs fully offline, your data stays on your device.</p>
+      </div>
+      <div class="month-nav">
+        <button id="prevMonth" aria-label="Previous month">‹</button>
+        <strong id="monthLabel" title="Click to pick a month">November 2026</strong>
+        <input type="month" id="monthPicker" value="2026-11" aria-label="Pick a month">
+        <button id="nextMonth" aria-label="Next month">›</button>
+      </div>
+    </div>
+    <div class="hero-grid">
+      <div class="goal-card">
+        <h2>Monthly savings goal</h2>
+        <div class="goal-big" id="goalBig">$0.00 <small>of $800.00 goal</small></div>
+        <div class="progress" id="goalBarWrap"><i id="goalBar" style="width:0%"></i></div>
+        <div class="goal-meta"><span id="goalPct">0% reached</span><span id="goalLeft">$800.00 to go</span></div>
+        <div class="goal-edit">
+          <label for="goalInput">Savings goal $</label>
+          <input type="number" id="goalInput" min="0" step="50" value="800">
+          <button class="btn small primary" id="saveGoal">Set goal</button>
+          <span style="font-size:13px;color:var(--muted)">Saving = income − expenses this month.</span>
+        </div>
+      </div>
+      <div class="goal-card">
+        <h2>How to use</h2>
+        <p style="margin:0;font-size:14px">1. Add income and expenses below.<br>
+        2. Set a monthly limit for each category.<br>
+        3. Watch the charts and the overspend warning.<br>
+        4. Export a backup any time — JSON or CSV.</p>
+      </div>
+    </div>
+    <div class="alert" id="alert" role="status"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="kpis" aria-label="Monthly summary">
+    <div class="kpi income"><h3>Total income</h3><div class="value pos" id="kpiIncome">$0.00</div><div class="sub" id="kpiIncomeSub"></div></div>
+    <div class="kpi expense"><h3>Total expenses</h3><div class="value neg" id="kpiExpense">$0.00</div><div class="sub" id="kpiExpenseSub"></div></div>
+    <div class="kpi balance"><h3>Balance</h3><div class="value" id="kpiBalance">$0.00</div><div class="sub" id="kpiBalanceSub"></div></div>
+    <div class="kpi rate"><h3>Savings rate</h3><div class="value" id="kpiRate">0%</div><div class="sub" id="kpiRateSub"></div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Budget Health Score</h2>
+      <p class="hint">One number for how your month is going — savings rate, overspend and budget coverage.</p>
+      <div class="health-row">
+        <div class="health-ring">
+          <svg width="150" height="150" viewBox="0 0 150 150" aria-label="Budget health score">
+            <circle cx="75" cy="75" r="62" fill="none" stroke="#e8ecf3" stroke-width="13"/>
+            <circle id="healthArc" cx="75" cy="75" r="62" fill="none" stroke="#16a34a" stroke-width="13" stroke-linecap="round" transform="rotate(-90 75 75)" stroke-dasharray="389.6" stroke-dashoffset="389.6"/>
+          </svg>
+          <div class="health-num"><span id="healthScore">–</span><small id="healthGrade">—</small></div>
+        </div>
+        <ul class="health-factors" id="healthFactors"></ul>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Smart insights</h2>
+      <p class="hint">Generated from your real transactions this month — no generic tips.</p>
+      <div class="insight-list" id="insightList"></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>Spending by category</h2>
+      <p class="hint">Where the money went this month — donut chart, drawn on canvas, no network.</p>
+      <div class="chart-row">
+        <canvas id="donut" width="260" height="260" aria-label="Donut chart of spending by category"></canvas>
+        <div class="legend" id="donutLegend"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Monthly trend — last 6 months</h2>
+      <p class="hint" id="trendNote">Red = expenses, green = income.</p>
+      <canvas id="trend" width="520" height="260" aria-label="Bar chart of income and expenses over the last six months"></canvas>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:14px">
+    <h2>This month vs last month</h2>
+    <p class="hint">Same categories, side by side — green means you spent less than last month.</p>
+    <div id="compareList"></div>
+  </section>
+
+  <section class="card" style="margin-bottom:14px">
+    <h2>Monthly budgets by category</h2>
+    <p class="hint">Edit any limit — the progress bar, remaining amount and overspend warning update instantly.</p>
+    <div class="budget-list" id="budgetList"></div>
+  </section>
+
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+      <div><h2>Transactions</h2><p class="hint" id="txCount">0 transactions</p></div>
+      <button class="btn primary" id="addTx">+ Add transaction</button>
+    </div>
+    <div class="quick-add" id="quickAdd">
+      <strong>Quick add</strong>
+      <input type="number" id="qAmount" min="0.01" step="0.01" placeholder="Amount $">
+      <input type="text" id="qDesc" placeholder="What was it? e.g. Lunch" maxlength="120">
+      <select id="qCat" aria-label="Quick add category"></select>
+      <select id="qType" aria-label="Quick add type"><option value="expense">Expense</option><option value="income">Income</option></select>
+      <button class="btn primary" id="qAddBtn">Add</button>
+    </div>
+    <div class="toolbar">
+      <input type="search" id="searchTx" placeholder="Search description, category or date…" aria-label="Search transactions">
+      <select id="filterCat" aria-label="Filter by category"><option value="">All categories</option></select>
+      <select id="filterType" aria-label="Filter by type"><option value="">Income + expenses</option><option value="income">Income only</option><option value="expense">Expenses only</option></select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Type</th><th class="num">Amount</th><th>Actions</th></tr></thead>
+        <tbody id="txBody"></tbody>
+      </table>
+    </div>
+    <div class="footer-actions">
+      <button class="btn" id="exportJson">Export JSON</button>
+      <button class="btn" id="exportCsv">Export CSV</button>
+      <button class="btn" id="importJson">Import JSON</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="btn" id="resetSample">Reset sample data</button>
+      <button class="btn danger" id="clearAll">Clear all</button>
+    </div>
+    <p class="hint" style="margin:12px 0 0">Data is saved in your browser (localStorage) and never leaves your device. Export a JSON backup before clearing.</p>
+  </section>
+
+  <footer>PennyWise — an original household budget site. No accounts, no tracking, no network requests. Built for the make.fun household-budget bounty.</footer>
+</main>
+
+<div class="modal-back" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h2 id="modalTitle">Add transaction</h2>
+    <form id="txForm">
+      <div class="form-grid">
+        <div class="field full">
+          <label>Type</label>
+          <div class="type-toggle">
+            <button type="button" id="btnExpense" class="on-expense">Expense</button>
+            <button type="button" id="btnIncome">Income</button>
+          </div>
+        </div>
+        <div class="field"><label for="fDate">Date</label><input type="date" id="fDate" required></div>
+        <div class="field"><label for="fAmount">Amount (USD)</label><input type="number" id="fAmount" min="0.01" step="0.01" placeholder="0.00" required></div>
+        <div class="field full"><label for="fDesc">Description</label><input type="text" id="fDesc" placeholder="e.g. Groceries — Green Market" maxlength="120" required></div>
+        <div class="field full"><label for="fCat">Category</label><select id="fCat"></select></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="modalCancel">Cancel</button>
+        <button type="submit" class="btn primary" id="modalSave">Save transaction</button>
+      </div>
+    </form>
+    <button class="btn small" id="modalClose" style="position:absolute;top:14px;right:14px">✕</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
